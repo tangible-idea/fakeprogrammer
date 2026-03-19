@@ -12,6 +12,6 @@ class Player {
     required this.position,
     required this.color,
     this.isPM = false,
-    this.hearts = 5,
+    this.hearts = 0,
   });
 }

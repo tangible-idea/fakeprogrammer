@@ -14,7 +14,7 @@ class TopicCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0A1A0A), Color(0xFF060D06), Color(0xFF000000)],
+          colors: [Color(0xFF161B22), Color(0xFF0D1117), Color(0xFF090D12)],
           stops: [0.0, 0.5, 1.0],
         ),
         border: Border.all(color: kGold.withAlpha(153), width: 1.5),

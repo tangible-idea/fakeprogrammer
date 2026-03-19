@@ -1,121 +1,101 @@
-const List<Map<String, String>> kTopics = [
-  // Language
-  {'big': 'Language', 'small': 'Palindrome'},
-  {'big': 'Language', 'small': 'Onomatopoeia'},
-  {'big': 'Language', 'small': 'Oxymoron'},
-  {'big': 'Language', 'small': 'Euphemism'},
-  {'big': 'Language', 'small': 'Spoonerism'},
-  {'big': 'Language', 'small': 'Portmanteau'},
-  // Tech
-  {'big': 'Tech', 'small': 'Quantum Computing'},
-  {'big': 'Tech', 'small': 'Neural Network'},
-  {'big': 'Tech', 'small': 'Blockchain'},
-  {'big': 'Tech', 'small': 'Deepfake'},
-  {'big': 'Tech', 'small': 'Dark Pattern'},
-  {'big': 'Tech', 'small': 'Zero-day'},
-  // Science
-  {'big': 'Science', 'small': 'Black Hole'},
-  {'big': 'Science', 'small': 'Dark Matter'},
-  {'big': 'Science', 'small': 'CRISPR'},
-  {'big': 'Science', 'small': 'Fermentation'},
-  {'big': 'Science', 'small': 'Bioluminescence'},
-  {'big': 'Science', 'small': 'String Theory'},
-  {'big': 'Science', 'small': 'Entropy'},
-  // Philosophy
-  {'big': 'Philosophy', 'small': 'Nihilism'},
-  {'big': 'Philosophy', 'small': 'Existentialism'},
-  {'big': 'Philosophy', 'small': 'Solipsism'},
-  {'big': 'Philosophy', 'small': 'Determinism'},
-  {'big': 'Philosophy', 'small': 'Absurdism'},
-  {'big': 'Philosophy', 'small': 'Stoicism'},
-  // Art
-  {'big': 'Art', 'small': 'Dadaism'},
-  {'big': 'Art', 'small': "Trompe-l'oeil"},
-  {'big': 'Art', 'small': 'Chiaroscuro'},
-  {'big': 'Art', 'small': 'Kitsch'},
-  {'big': 'Art', 'small': 'Surrealism'},
-  {'big': 'Art', 'small': 'Iconoclasm'},
-  // Music
-  {'big': 'Music', 'small': 'Counterpoint'},
-  {'big': 'Music', 'small': 'Polyrhythm'},
-  {'big': 'Music', 'small': 'Leitmotif'},
-  {'big': 'Music', 'small': 'Dissonance'},
-  {'big': 'Music', 'small': 'Syncopation'},
-  {'big': 'Music', 'small': 'Retrograde'},
-  // Nature
-  {'big': 'Nature', 'small': 'Symbiosis'},
-  {'big': 'Nature', 'small': 'Mycelium'},
-  {'big': 'Nature', 'small': 'Murmuration'},
-  {'big': 'Nature', 'small': 'Metamorphosis'},
-  {'big': 'Nature', 'small': 'Camouflage'},
-  // Society
-  {'big': 'Society', 'small': 'Gentrification'},
-  {'big': 'Society', 'small': 'Herd Mentality'},
-  {'big': 'Society', 'small': 'Social Contract'},
-  {'big': 'Society', 'small': 'Gaslighting'},
-  {'big': 'Society', 'small': 'Impostor Syndrome'},
-  {'big': 'Society', 'small': 'Cancel Culture'},
-  // History
-  {'big': 'History', 'small': 'Renaissance'},
-  {'big': 'History', 'small': 'Silk Road'},
-  {'big': 'History', 'small': 'Cold War'},
-  {'big': 'History', 'small': 'Printing Press'},
-  {'big': 'History', 'small': 'Crusades'},
-  {'big': 'History', 'small': 'Black Death'},
-  // Math
-  {'big': 'Math', 'small': 'Möbius Strip'},
-  {'big': 'Math', 'small': 'Chaos Theory'},
-  {'big': 'Math', 'small': 'Fibonacci Spiral'},
-  {'big': 'Math', 'small': 'Infinity'},
-  {'big': 'Math', 'small': 'Paradox'},
-  {'big': 'Math', 'small': "Zeno's Paradox"},
-  // Cinema
-  {'big': 'Cinema', 'small': 'MacGuffin'},
-  {'big': 'Cinema', 'small': 'Unreliable Narrator'},
-  {'big': 'Cinema', 'small': 'Jump Cut'},
-  {'big': 'Cinema', 'small': 'Found Footage'},
-  {'big': 'Cinema', 'small': 'Cliffhanger'},
-  {'big': 'Cinema', 'small': 'Red Herring'},
-  // Psychology
-  {'big': 'Psychology', 'small': 'Cognitive Dissonance'},
-  {'big': 'Psychology', 'small': 'Uncanny Valley'},
-  {'big': 'Psychology', 'small': 'Placebo Effect'},
-  {'big': 'Psychology', 'small': 'Dunning-Kruger'},
-  {'big': 'Psychology', 'small': 'Anchoring Bias'},
-  {'big': 'Psychology', 'small': 'Confirmation Bias'},
-  // Economy
-  {'big': 'Economy', 'small': 'Pyramid Scheme'},
-  {'big': 'Economy', 'small': 'Tragedy of Commons'},
-  {'big': 'Economy', 'small': 'Dead Cat Bounce'},
-  {'big': 'Economy', 'small': 'Dark Pool'},
-  {'big': 'Economy', 'small': 'Invisible Hand'},
-  // Game
-  {'big': 'Game', 'small': "Prisoner's Dilemma"},
-  {'big': 'Game', 'small': 'Easter Egg'},
-  {'big': 'Game', 'small': 'Speedrun'},
-  {'big': 'Game', 'small': 'Sandbox Mode'},
-  {'big': 'Game', 'small': 'Permadeath'},
-  // Internet
-  {'big': 'Internet', 'small': 'Meme'},
-  {'big': 'Internet', 'small': 'Dark Web'},
-  {'big': 'Internet', 'small': 'Doomscrolling'},
-  {'big': 'Internet', 'small': 'Catfish'},
-  {'big': 'Internet', 'small': 'Deepstate Wiki'},
-  // Food
-  {'big': 'Food', 'small': 'Umami'},
-  {'big': 'Food', 'small': 'Molecular Gastronomy'},
-  {'big': 'Food', 'small': 'Fermentation'},
-  {'big': 'Food', 'small': 'Maillard Reaction'},
-  // Space
-  {'big': 'Space', 'small': 'Dyson Sphere'},
-  {'big': 'Space', 'small': 'Wormhole'},
-  {'big': 'Space', 'small': 'Singularity'},
-  {'big': 'Space', 'small': 'Red Dwarf'},
-  {'big': 'Space', 'small': 'Cosmic Inflation'},
-  // Weird & Fun
-  {'big': 'Weird', 'small': 'Spontaneous Combustion'},
-  {'big': 'Weird', 'small': 'Mandela Effect'},
-  {'big': 'Weird', 'small': 'Déjà Vu'},
-  {'big': 'Weird', 'small': "Schrödinger's Cat"},
-  {'big': 'Weird', 'small': 'Fermi Paradox'},
-];
+const Map<String, String> kCategoryEmojis = {
+  'Language': '🔤',
+  'Tech': '💻',
+  'Science': '🔬',
+  'Philosophy': '🔮',
+  'Art': '🎨',
+  'Music': '🎵',
+  'Nature': '🌿',
+  'Society': '🏙️',
+  'History': '📜',
+  'Math': '📐',
+  'Cinema': '🎬',
+  'Psychology': '🧠',
+  'Economy': '📈',
+  'Game': '🎮',
+  'Internet': '🌐',
+  'Food': '🍜',
+  'Space': '🌌',
+  'Weird': '👁️',
+};
+
+const Map<String, List<String>> kDifficultyCategories = {
+  'Beginner': ['Food', 'Nature', 'Game', 'Internet', 'Cinema', 'Weird'],
+  'Intermediate': ['Language', 'Society', 'History', 'Music', 'Art', 'Economy'],
+  'Advanced': ['Science', 'Tech', 'Philosophy', 'Math', 'Psychology', 'Space'],
+};
+
+const Map<String, List<String>> kTopicsByCategory = {
+  'Language': [
+    'Palindrome', 'Onomatopoeia', 'Oxymoron',
+    'Euphemism', 'Spoonerism', 'Portmanteau',
+  ],
+  'Tech': [
+    'Quantum Computing', 'Neural Network', 'Blockchain',
+    'Deepfake', 'Dark Pattern', 'Zero-day',
+  ],
+  'Science': [
+    'Black Hole', 'Dark Matter', 'CRISPR',
+    'Bioluminescence', 'String Theory', 'Entropy',
+  ],
+  'Philosophy': [
+    'Nihilism', 'Existentialism', 'Solipsism',
+    'Determinism', 'Absurdism', 'Stoicism',
+  ],
+  'Art': [
+    'Dadaism', "Trompe-l'oeil", 'Chiaroscuro',
+    'Kitsch', 'Surrealism', 'Iconoclasm',
+  ],
+  'Music': [
+    'Counterpoint', 'Polyrhythm', 'Leitmotif',
+    'Dissonance', 'Syncopation', 'Retrograde',
+  ],
+  'Nature': [
+    'Symbiosis', 'Mycelium', 'Murmuration',
+    'Metamorphosis', 'Camouflage',
+  ],
+  'Society': [
+    'Gentrification', 'Herd Mentality', 'Social Contract',
+    'Gaslighting', 'Impostor Syndrome', 'Cancel Culture',
+  ],
+  'History': [
+    'Renaissance', 'Silk Road', 'Cold War',
+    'Printing Press', 'Crusades', 'Black Death',
+  ],
+  'Math': [
+    'Möbius Strip', 'Chaos Theory', 'Fibonacci Spiral',
+    'Infinity', 'Paradox', "Zeno's Paradox",
+  ],
+  'Cinema': [
+    'MacGuffin', 'Unreliable Narrator', 'Jump Cut',
+    'Found Footage', 'Cliffhanger', 'Red Herring',
+  ],
+  'Psychology': [
+    'Cognitive Dissonance', 'Uncanny Valley', 'Placebo Effect',
+    'Dunning-Kruger', 'Anchoring Bias', 'Confirmation Bias',
+  ],
+  'Economy': [
+    'Pyramid Scheme', 'Tragedy of Commons', 'Dead Cat Bounce',
+    'Dark Pool', 'Invisible Hand',
+  ],
+  'Game': [
+    "Prisoner's Dilemma", 'Easter Egg', 'Speedrun',
+    'Sandbox Mode', 'Permadeath',
+  ],
+  'Internet': [
+    'Meme', 'Dark Web', 'Doomscrolling',
+    'Catfish', 'Deepfake Wiki',
+  ],
+  'Food': [
+    'Umami', 'Molecular Gastronomy',
+    'Fermentation', 'Maillard Reaction',
+  ],
+  'Space': [
+    'Dyson Sphere', 'Wormhole', 'Singularity',
+    'Red Dwarf', 'Cosmic Inflation',
+  ],
+  'Weird': [
+    'Spontaneous Combustion', 'Mandela Effect', 'Déjà Vu',
+    "Schrödinger's Cat", 'Fermi Paradox',
+  ],
+};

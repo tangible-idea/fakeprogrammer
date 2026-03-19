@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-const Color kFelt = Color(0xFF080C08);       // near-black background
-const Color kFeltLight = Color(0xFF0E160E);  // dark surface
-const Color kGold = Color(0xFF39FF14);       // neon green accent
+const Color kFelt = Color(0xFF0D1117);       // GitHub dark background
+const Color kFeltLight = Color(0xFF161B22);  // GitHub secondary surface
+const Color kGold = Color(0xFF9BE9A8);       // GitHub contribution green
 
 const List<Color> kPlayerColors = [
   Color(0xFFE74C3C),

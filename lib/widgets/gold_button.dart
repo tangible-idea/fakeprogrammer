@@ -13,7 +13,7 @@ class GoldButton extends StatelessWidget {
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: kGold,
-        foregroundColor: const Color(0xFF071407),
+        foregroundColor: const Color(0xFF0D1117),
         padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 15),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(50),

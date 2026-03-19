@@ -1,182 +1,133 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../constants/colors.dart';
-import '../constants/topics.dart';
-import '../widgets/topic_card.dart';
-import '../widgets/arrow_button.dart';
+import 'ideation_screen.dart';
+import 'discussion_screen.dart';
 
-class PMTopicScreen extends StatefulWidget {
+class PMTopicScreen extends StatelessWidget {
   const PMTopicScreen({super.key});
-
-  @override
-  State<PMTopicScreen> createState() => _PMTopicScreenState();
-}
-
-class _PMTopicScreenState extends State<PMTopicScreen>
-    with SingleTickerProviderStateMixin {
-  late List<Map<String, String>> _deck;
-  int _idx = 0;
-  late PageController _pageController;
-  late AnimationController _fadeController;
-
-  @override
-  void initState() {
-    super.initState();
-    _deck = [...kTopics]..shuffle(Random());
-    _pageController = PageController(viewportFraction: 0.88);
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-      value: 0,
-    )..forward();
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    _fadeController.dispose();
-    super.dispose();
-  }
-
-  void _shuffle() {
-    setState(() {
-      _deck = [...kTopics]..shuffle(Random());
-      _idx = 0;
-    });
-    _pageController.jumpToPage(0);
-    HapticFeedback.lightImpact();
-  }
-
-  void _prev() {
-    if (_idx <= 0) return;
-    _pageController.previousPage(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  void _next() {
-    if (_idx >= _deck.length - 1) return;
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOut,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080808),
-      body: FadeTransition(
-        opacity: _fadeController,
-        child: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 24),
-              const Text(
-                '👑   PM ONLY   ·   주제 카드',
-                style: TextStyle(
-                  color: kGold,
-                  fontSize: 13,
-                  letterSpacing: 4,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 8),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: Text(
-                  '${_idx + 1}  /  ${_deck.length}',
-                  key: ValueKey(_idx),
-                  style: TextStyle(
-                    color: Colors.white.withAlpha(77),
-                    fontSize: 13,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 28),
-              Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: _deck.length,
-                  onPageChanged: (i) => setState(() => _idx = i),
-                  physics: const BouncingScrollPhysics(),
-                  itemBuilder: (_, i) {
-                    return AnimatedScale(
-                      scale: i == _idx ? 1.0 : 0.92,
-                      duration: const Duration(milliseconds: 300),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 12,
-                        ),
-                        child: TopicCard(topic: _deck[i]),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                '← 스와이프하거나 버튼으로 넘기기 →',
-                style: TextStyle(
-                  color: Colors.white.withAlpha(51),
-                  fontSize: 12,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: kFelt,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+              child: Row(
                 children: [
-                  ArrowButton(
-                    icon: Icons.chevron_left_rounded,
-                    onTap: _idx > 0 ? _prev : null,
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Text(
+                      '👑  PM ONLY',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: kGold,
+                        fontSize: 13,
+                        letterSpacing: 3,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 40),
-                  ArrowButton(
-                    icon: Icons.chevron_right_rounded,
-                    onTap: _idx < _deck.length - 1 ? _next : null,
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, color: Colors.white38),
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              TextButton.icon(
-                onPressed: _shuffle,
-                icon: const Icon(
-                  Icons.shuffle_rounded,
-                  size: 16,
-                  color: Colors.white38,
-                ),
-                label: const Text(
-                  '카드 섞기',
-                  style: TextStyle(color: Colors.white38, fontSize: 13),
+            ),
+
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _MenuCard(
+                      emoji: '💡',
+                      title: 'Ideation',
+                      subtitle: 'Pick a topic card by difficulty & category',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const IdeationScreen()),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _MenuCard(
+                      emoji: '⏱',
+                      title: 'Discussion',
+                      subtitle: 'Set a countdown timer for the debate',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const DiscussionScreen()),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 28),
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: kGold,
-                    side: const BorderSide(color: kGold),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 40, vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(50),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuCard extends StatelessWidget {
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _MenuCard({
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: kGold.withAlpha(55)),
+          color: kGold.withAlpha(8),
+        ),
+        child: Row(
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 34)),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: const Text(
-                    '닫기',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Colors.white.withAlpha(80),
+                      fontSize: 13,
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: kGold.withAlpha(100), size: 22),
+          ],
         ),
       ),
     );

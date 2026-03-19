@@ -50,7 +50,7 @@ class _PropertyDialogState extends State<PropertyDialog> {
       child: Container(
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: const Color(0xFF0D0D0D),
+          color: kFelt,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: kGold.withAlpha(128)),
           boxShadow: [
@@ -64,7 +64,7 @@ class _PropertyDialogState extends State<PropertyDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              '플레이어 설정',
+              'Player Settings',
               style: TextStyle(
                 color: kGold,
                 fontSize: 18,
@@ -135,7 +135,7 @@ class _PropertyDialogState extends State<PropertyDialog> {
                           ),
                         ),
                         Text(
-                          '1명만 선택 가능',
+                          'Only one per game',
                           style: TextStyle(
                             color: Colors.white38,
                             fontSize: 11,
@@ -168,7 +168,7 @@ class _PropertyDialogState extends State<PropertyDialog> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('완료'),
+                child: const Text('Done'),
               ),
             ),
           ],

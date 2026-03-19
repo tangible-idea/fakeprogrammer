@@ -105,11 +105,11 @@ class _TokenCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = player.color;
     final darkened = Color.lerp(color, Colors.black, 0.18)!;
-    final isEliminated = player.hearts <= 0;
+    final isWinner = player.hearts >= 5;
 
     return SizedBox(
       width: 70,
-      height: 92,
+      height: showHearts ? 88 : 70,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -117,64 +117,54 @@ class _TokenCircle extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              AnimatedOpacity(
-                opacity: isEliminated ? 0.35 : 1.0,
-                duration: const Duration(milliseconds: 300),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 70,
-                  height: 70,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color,
-                    border: Border.all(
-                      color: isDragging
-                          ? Colors.white.withAlpha(90)
-                          : Colors.white.withAlpha(28),
-                      width: 2,
-                    ),
-                    boxShadow: isEliminated
-                        ? []
-                        : [
-                            BoxShadow(
-                              color: color.withAlpha(isDragging ? 160 : 90),
-                              blurRadius: isDragging ? 22 : 12,
-                              spreadRadius: isDragging ? 2 : 0,
-                              offset: const Offset(0, 4),
-                            ),
-                            BoxShadow(
-                              color: darkened.withAlpha(200),
-                              blurRadius: 0,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color,
+                  border: Border.all(
+                    color: isWinner
+                        ? kGold.withAlpha(220)
+                        : isDragging
+                            ? Colors.white.withAlpha(90)
+                            : Colors.white.withAlpha(28),
+                    width: isWinner ? 2.5 : 2,
                   ),
-                  child: Center(
-                    child: Text(
-                      '$number',
-                      style: TextStyle(
-                        color: Colors.white.withAlpha(isEliminated ? 80 : 255),
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1,
-                        height: 1,
+                  boxShadow: [
+                    if (isWinner)
+                      BoxShadow(
+                        color: kGold.withAlpha(140),
+                        blurRadius: 20,
+                        spreadRadius: 3,
                       ),
+                    BoxShadow(
+                      color: color.withAlpha(isDragging ? 160 : 90),
+                      blurRadius: isDragging ? 22 : 12,
+                      spreadRadius: isDragging ? 2 : 0,
+                      offset: const Offset(0, 4),
+                    ),
+                    BoxShadow(
+                      color: darkened.withAlpha(200),
+                      blurRadius: 0,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    '$number',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                      height: 1,
                     ),
                   ),
                 ),
               ),
-
-              // Eliminated X overlay
-              if (isEliminated)
-                Positioned.fill(
-                  child: Container(
-                    decoration: const BoxDecoration(shape: BoxShape.circle),
-                    child: const Center(
-                      child: Icon(Icons.close_rounded,
-                          color: Colors.white54, size: 28),
-                    ),
-                  ),
-                ),
 
               // PM badge
               if (player.isPM)
@@ -188,7 +178,7 @@ class _TokenCircle extends StatelessWidget {
 
           if (showHearts) ...[
             const SizedBox(height: 6),
-            _HeartsRow(total: 5, remaining: player.hearts),
+            _GrassGrid(filled: player.hearts),
           ],
         ],
       ),
@@ -196,27 +186,31 @@ class _TokenCircle extends StatelessWidget {
   }
 }
 
-class _HeartsRow extends StatelessWidget {
-  final int total;
-  final int remaining;
+class _GrassGrid extends StatelessWidget {
+  final int filled; // 0–5
 
-  const _HeartsRow({required this.total, required this.remaining});
+  const _GrassGrid({required this.filled});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
-      children: List.generate(total, (i) {
-        final filled = i < remaining;
+      children: List.generate(5, (i) {
+        final isFilled = i < filled;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 1.5),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            child: Icon(
-              filled ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
-              size: 10,
-              color: filled ? kGold : Colors.white.withAlpha(35),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              color: isFilled ? kGold : const Color(0xFF151A22),
+              boxShadow: isFilled
+                  ? [BoxShadow(color: kGold.withAlpha(120), blurRadius: 6)]
+                  : null,
             ),
           ),
         );

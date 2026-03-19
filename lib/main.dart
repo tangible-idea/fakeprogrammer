@@ -11,16 +11,16 @@ void main() {
       statusBarBrightness: Brightness.dark,
     ),
   );
-  runApp(const FakeProgrammerApp());
+  runApp(const TheLazyProgrammerApp());
 }
 
-class FakeProgrammerApp extends StatelessWidget {
-  const FakeProgrammerApp({super.key});
+class TheLazyProgrammerApp extends StatelessWidget {
+  const TheLazyProgrammerApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'FakeProgrammer',
+      title: 'TheLazyProgrammer',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: kFelt,

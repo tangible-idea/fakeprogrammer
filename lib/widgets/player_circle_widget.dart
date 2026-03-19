@@ -1,6 +1,6 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../constants/colors.dart';
 import '../models/player.dart';
 
 class PlayerCircleWidget extends StatefulWidget {
@@ -9,6 +9,8 @@ class PlayerCircleWidget extends StatefulWidget {
   final Size screenSize;
   final Function(Offset) onDrag;
   final VoidCallback onLongPress;
+  final VoidCallback? onDoubleTap;
+  final bool showHearts;
 
   const PlayerCircleWidget({
     super.key,
@@ -17,6 +19,8 @@ class PlayerCircleWidget extends StatefulWidget {
     required this.screenSize,
     required this.onDrag,
     required this.onLongPress,
+    this.onDoubleTap,
+    this.showHearts = false,
   });
 
   @override
@@ -34,7 +38,7 @@ class _PlayerCircleWidgetState extends State<PlayerCircleWidget>
     super.initState();
     _popController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 500),
     );
     _popAnim = CurvedAnimation(parent: _popController, curve: Curves.elasticOut);
     _popController.forward();
@@ -61,13 +65,21 @@ class _PlayerCircleWidgetState extends State<PlayerCircleWidget>
             HapticFeedback.mediumImpact();
             widget.onLongPress();
           },
+          onDoubleTap: widget.onDoubleTap == null
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  widget.onDoubleTap!();
+                },
           child: AnimatedScale(
-            scale: _isDragging ? 1.15 : 1.0,
-            duration: const Duration(milliseconds: 150),
+            scale: _isDragging ? 1.12 : 1.0,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
             child: _TokenCircle(
               player: widget.player,
               number: widget.number,
               isDragging: _isDragging,
+              showHearts: widget.showHearts,
             ),
           ),
         ),
@@ -80,97 +92,165 @@ class _TokenCircle extends StatelessWidget {
   final Player player;
   final int number;
   final bool isDragging;
+  final bool showHearts;
 
   const _TokenCircle({
     required this.player,
     required this.number,
     required this.isDragging,
+    required this.showHearts,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = player.color;
+    final darkened = Color.lerp(color, Colors.black, 0.18)!;
+    final isEliminated = player.hearts <= 0;
+
     return SizedBox(
       width: 70,
-      height: 88,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
+      height: 92,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (player.isPM)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
+          // Token circle
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              AnimatedOpacity(
+                opacity: isEliminated ? 0.35 : 1.0,
                 duration: const Duration(milliseconds: 300),
-                builder: (_, v, child) => Transform.translate(
-                  offset: Offset(0, -4 * sin(v * pi)),
-                  child: child,
-                ),
-                child: const Center(
-                  child: Text('👑', style: TextStyle(fontSize: 20)),
-                ),
-              ),
-            ),
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                center: const Alignment(-0.3, -0.4),
-                radius: 0.85,
-                colors: [
-                  Color.lerp(player.color, Colors.white, 0.38)!,
-                  player.color,
-                  Color.lerp(player.color, Colors.black, 0.22)!,
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: player.color.withAlpha(isDragging ? 153 : 102),
-                  blurRadius: isDragging ? 28 : 14,
-                  spreadRadius: isDragging ? 4 : 0,
-                  offset: const Offset(0, 4),
-                ),
-                const BoxShadow(
-                  color: Colors.black45,
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            foregroundDecoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                center: const Alignment(-0.4, -0.6),
-                radius: 0.5,
-                colors: [
-                  Colors.white.withAlpha(64),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-            child: Center(
-              child: Text(
-                '$number',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black45,
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 70,
+                  height: 70,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    border: Border.all(
+                      color: isDragging
+                          ? Colors.white.withAlpha(90)
+                          : Colors.white.withAlpha(28),
+                      width: 2,
                     ),
-                  ],
+                    boxShadow: isEliminated
+                        ? []
+                        : [
+                            BoxShadow(
+                              color: color.withAlpha(isDragging ? 160 : 90),
+                              blurRadius: isDragging ? 22 : 12,
+                              spreadRadius: isDragging ? 2 : 0,
+                              offset: const Offset(0, 4),
+                            ),
+                            BoxShadow(
+                              color: darkened.withAlpha(200),
+                              blurRadius: 0,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      '$number',
+                      style: TextStyle(
+                        color: Colors.white.withAlpha(isEliminated ? 80 : 255),
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        height: 1,
+                      ),
+                    ),
+                  ),
                 ),
               ),
+
+              // Eliminated X overlay
+              if (isEliminated)
+                Positioned.fill(
+                  child: Container(
+                    decoration: const BoxDecoration(shape: BoxShape.circle),
+                    child: const Center(
+                      child: Icon(Icons.close_rounded,
+                          color: Colors.white54, size: 28),
+                    ),
+                  ),
+                ),
+
+              // PM badge
+              if (player.isPM)
+                Positioned(
+                  top: -4,
+                  right: -4,
+                  child: _PMBadge(),
+                ),
+            ],
+          ),
+
+          if (showHearts) ...[
+            const SizedBox(height: 6),
+            _HeartsRow(total: 5, remaining: player.hearts),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HeartsRow extends StatelessWidget {
+  final int total;
+  final int remaining;
+
+  const _HeartsRow({required this.total, required this.remaining});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(total, (i) {
+        final filled = i < remaining;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 1.5),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            child: Icon(
+              filled ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
+              size: 10,
+              color: filled ? kGold : Colors.white.withAlpha(35),
             ),
           ),
+        );
+      }),
+    );
+  }
+}
+
+class _PMBadge extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: kGold,
+        border: Border.all(color: kFelt, width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: kGold.withAlpha(140),
+            blurRadius: 8,
+          ),
         ],
+      ),
+      child: const Center(
+        child: Text(
+          '♛',
+          style: TextStyle(
+            fontSize: 11,
+            color: Color(0xFF071407),
+            height: 1,
+          ),
+        ),
       ),
     );
   }

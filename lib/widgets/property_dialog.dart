@@ -50,7 +50,7 @@ class _PropertyDialogState extends State<PropertyDialog> {
       child: Container(
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: const Color(0xFF0D1F0D),
+          color: const Color(0xFF0D0D0D),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: kGold.withAlpha(128)),
           boxShadow: [

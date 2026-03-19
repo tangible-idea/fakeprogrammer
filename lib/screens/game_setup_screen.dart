@@ -85,7 +85,20 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     );
   }
 
-  void _startGame() => setState(() => _gameMode = true);
+  void _decrementHearts(Player player) {
+    if (player.hearts <= 0) return;
+    setState(() => player.hearts--);
+  }
+
+  void _startGame() {
+    setState(() {
+      _gameMode = true;
+      for (final p in _players) {
+        p.hearts = 5;
+      }
+    });
+  }
+
   void _endGame() => setState(() => _gameMode = false);
 
   void _openPMMenu() {
@@ -120,17 +133,17 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 shape: BoxShape.circle,
                 color: kFeltLight,
                 border: Border.all(
-                  color: kGold.withAlpha(76),
-                  width: 2,
+                  color: kGold.withAlpha(50),
+                  width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: kGold.withAlpha(13),
+                    color: kGold.withAlpha(18),
                     blurRadius: 60,
                     spreadRadius: 10,
                   ),
                   BoxShadow(
-                    color: Colors.black.withAlpha(76),
+                    color: Colors.black.withAlpha(120),
                     blurRadius: 40,
                     spreadRadius: -5,
                     offset: const Offset(0, 12),
@@ -149,10 +162,12 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 final p = _players[i];
                 p.position = Offset(
                   (p.position.dx + delta.dx).clamp(0.0, size.width - 70),
-                  (p.position.dy + delta.dy).clamp(0.0, size.height - 70),
+                  (p.position.dy + delta.dy).clamp(0.0, size.height - 92),
                 );
               }),
               onLongPress: () => _showPropertyDialog(_players[i]),
+              onDoubleTap: _gameMode ? () => _decrementHearts(_players[i]) : null,
+              showHearts: _gameMode,
             ),
           SafeArea(
             child: Align(
@@ -174,20 +189,20 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 20, right: 16),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: kGold),
-                      color: kGold.withAlpha(38),
+                      border: Border.all(color: kGold.withAlpha(180)),
+                      color: kGold.withAlpha(20),
                     ),
-                    child: const Text(
-                      '🎮 GAME ON',
+                    child: Text(
+                      'GAME ON',
                       style: TextStyle(
-                          color: kGold,
-                          fontSize: 11,
-                          letterSpacing: 1,
-                          fontWeight: FontWeight.w600),
+                        color: kGold.withAlpha(220),
+                        fontSize: 11,
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -212,7 +227,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                             child: Text(
                               '게임 종료',
                               style: TextStyle(
-                                color: Colors.white.withAlpha(102),
+                                color: Colors.white.withAlpha(80),
                                 fontSize: 14,
                               ),
                             ),

@@ -67,7 +67,7 @@ class _PMTopicScreenState extends State<PMTopicScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080D08),
+      backgroundColor: const Color(0xFF080808),
       body: FadeTransition(
         opacity: _fadeController,
         child: SafeArea(

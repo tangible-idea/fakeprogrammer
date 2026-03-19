@@ -6,12 +6,14 @@ class PropertyDialog extends StatefulWidget {
   final Player player;
   final List<Player> players;
   final VoidCallback onChanged;
+  final bool isGameMode;
 
   const PropertyDialog({
     super.key,
     required this.player,
     required this.players,
     required this.onChanged,
+    this.isGameMode = false,
   });
 
   @override
@@ -155,26 +157,27 @@ class _PropertyDialogState extends State<PropertyDialog> {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            // Reset score
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: () {
-                  widget.player.hearts = 0;
-                  widget.onChanged();
-                },
-                icon: Icon(Icons.refresh_rounded,
-                    size: 15, color: Colors.white.withAlpha(80)),
-                label: Text(
-                  'Reset Score',
-                  style: TextStyle(
-                    color: Colors.white.withAlpha(80),
-                    fontSize: 13,
+            if (widget.isGameMode) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: () {
+                    widget.player.hearts = 0;
+                    widget.onChanged();
+                  },
+                  icon: Icon(Icons.refresh_rounded,
+                      size: 15, color: Colors.white.withAlpha(80)),
+                  label: Text(
+                    'Reset Score',
+                    style: TextStyle(
+                      color: Colors.white.withAlpha(80),
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,

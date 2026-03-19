@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/colors.dart';
 import '../models/player.dart';
 import '../widgets/felt_texture_painter.dart';
@@ -7,7 +8,8 @@ import '../widgets/player_circle_widget.dart';
 import '../widgets/counter_row.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/property_dialog.dart';
-import 'pm_topic_screen.dart';
+import 'ideation_screen.dart';
+import 'discussion_screen.dart';
 
 enum _TableShape { rectangle, triangle }
 
@@ -18,12 +20,18 @@ class GameSetupScreen extends StatefulWidget {
   State<GameSetupScreen> createState() => _GameSetupScreenState();
 }
 
-class _GameSetupScreenState extends State<GameSetupScreen> {
+class _GameSetupScreenState extends State<GameSetupScreen>
+    with SingleTickerProviderStateMixin {
   final List<Player> _players = [];
   int _idCounter = 0;
   bool _gameMode = false;
   bool _initialized = false;
   _TableShape _tableShape = _TableShape.rectangle;
+  bool _pmOpen = false;
+  late final AnimationController _fabController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  );
 
   @override
   void didChangeDependencies() {
@@ -32,6 +40,12 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       _initialized = true;
       _initPlayers(5);
     }
+  }
+
+  @override
+  void dispose() {
+    _fabController.dispose();
+    super.dispose();
   }
 
   void _initPlayers(int count) {
@@ -102,7 +116,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     });
   }
 
-  void _endGame() => setState(() => _gameMode = false);
+  void _endGame() {
+    _closePMMenu();
+    setState(() => _gameMode = false);
+  }
 
   void _toggleTableShape() {
     setState(() {
@@ -112,14 +129,35 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     });
   }
 
-  void _openPMMenu() {
-    Navigator.of(context).push(
-      PageRouteBuilder(
-        opaque: false,
-        pageBuilder: (ctx, a1, a2) => const PMTopicScreen(),
-        transitionsBuilder: (ctx, anim, a2, child) =>
-            FadeTransition(opacity: anim, child: child),
-      ),
+  void _togglePMMenu() {
+    HapticFeedback.lightImpact();
+    setState(() => _pmOpen = !_pmOpen);
+    if (_pmOpen) {
+      _fabController.forward();
+    } else {
+      _fabController.reverse();
+    }
+  }
+
+  void _closePMMenu() {
+    if (!_pmOpen) return;
+    setState(() => _pmOpen = false);
+    _fabController.reverse();
+  }
+
+  void _openIdeation() {
+    _closePMMenu();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const IdeationScreen()),
+    );
+  }
+
+  void _openDiscussion() {
+    _closePMMenu();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const DiscussionScreen()),
     );
   }
 
@@ -132,10 +170,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       backgroundColor: kFelt,
       body: Stack(
         children: [
-          CustomPaint(
-            size: size,
-            painter: FeltTexturePainter(),
-          ),
+          // Background texture
+          CustomPaint(size: size, painter: FeltTexturePainter()),
+
+          // Table
           Center(
             child: GestureDetector(
               onDoubleTap: _toggleTableShape,
@@ -148,18 +186,23 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                     opacity: anim,
                     child: ScaleTransition(
                       scale: Tween<double>(begin: 0.92, end: 1.0).animate(
-                        CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+                        CurvedAnimation(
+                            parent: anim, curve: Curves.easeOutCubic),
                       ),
                       child: child,
                     ),
                   ),
                   child: _tableShape == _TableShape.rectangle
-                      ? _RectangleTable(key: const ValueKey('rect'), size: tableSize)
-                      : _TriangleTable(key: const ValueKey('tri'), size: tableSize),
+                      ? _RectangleTable(
+                          key: const ValueKey('rect'), size: tableSize)
+                      : _TriangleTable(
+                          key: const ValueKey('tri'), size: tableSize),
                 ),
               ),
             ),
           ),
+
+          // Player tokens
           for (int i = 0; i < _players.length; i++)
             PlayerCircleWidget(
               key: ValueKey(_players[i].id),
@@ -177,6 +220,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
               onDoubleTap: _gameMode ? () => _fillGrass(_players[i]) : null,
               showHearts: _gameMode,
             ),
+
+          // Top counter
           SafeArea(
             child: Align(
               alignment: Alignment.topCenter,
@@ -184,12 +229,18 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 padding: const EdgeInsets.only(top: 16),
                 child: CounterRow(
                   count: _players.length,
-                  onMinus: (!_gameMode && _players.length > 4) ? _removePlayer : null,
-                  onPlus: (!_gameMode && _players.length < 10) ? _addPlayer : null,
+                  onMinus: (!_gameMode && _players.length > 4)
+                      ? _removePlayer
+                      : null,
+                  onPlus: (!_gameMode && _players.length < 10)
+                      ? _addPlayer
+                      : null,
                 ),
               ),
             ),
           ),
+
+          // GAME ON badge
           if (_gameMode)
             SafeArea(
               child: Align(
@@ -197,7 +248,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 20, right: 16),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: kGold.withAlpha(180)),
@@ -216,31 +268,23 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 ),
               ),
             ),
+
+          // Bottom: Start Game (non-game) or End Game (game)
           SafeArea(
             child: Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 36),
                 child: _gameMode
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          GoldButton(
-                            label: '👑   Project Manager',
-                            onPressed: _openPMMenu,
+                    ? TextButton(
+                        onPressed: _endGame,
+                        child: Text(
+                          'End Game',
+                          style: TextStyle(
+                            color: Colors.white.withAlpha(60),
+                            fontSize: 14,
                           ),
-                          const SizedBox(height: 14),
-                          TextButton(
-                            onPressed: _endGame,
-                            child: Text(
-                              'End Game',
-                              style: TextStyle(
-                                color: Colors.white.withAlpha(80),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       )
                     : GoldButton(
                         label: 'Start Game',
@@ -249,7 +293,191 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
               ),
             ),
           ),
+
+          // PM Speed Dial FAB (game mode only)
+          if (_gameMode)
+            Positioned(
+              right: 24,
+              bottom: 36,
+              child: SafeArea(
+                child: _PMSpeedDial(
+                  controller: _fabController,
+                  isOpen: _pmOpen,
+                  onToggle: _togglePMMenu,
+                  onIdeation: _openIdeation,
+                  onDiscussion: _openDiscussion,
+                ),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+//  PM SPEED DIAL FAB
+// ─────────────────────────────────────────────
+
+class _PMSpeedDial extends StatelessWidget {
+  final AnimationController controller;
+  final bool isOpen;
+  final VoidCallback onToggle;
+  final VoidCallback onIdeation;
+  final VoidCallback onDiscussion;
+
+  const _PMSpeedDial({
+    required this.controller,
+    required this.isOpen,
+    required this.onToggle,
+    required this.onIdeation,
+    required this.onDiscussion,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final discussionAnim = CurvedAnimation(
+      parent: controller,
+      curve: const Interval(0.0, 0.75, curve: Curves.easeOutCubic),
+    );
+    final ideationAnim = CurvedAnimation(
+      parent: controller,
+      curve: const Interval(0.1, 0.9, curve: Curves.easeOutCubic),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        // Ideation sub-button
+        _SubButton(
+          animation: ideationAnim,
+          emoji: '💡',
+          label: 'Ideation',
+          onTap: onIdeation,
+        ),
+        const SizedBox(height: 10),
+
+        // Discussion sub-button
+        _SubButton(
+          animation: discussionAnim,
+          emoji: '⏱',
+          label: 'Discussion',
+          onTap: onDiscussion,
+        ),
+        const SizedBox(height: 16),
+
+        // Main FAB
+        GestureDetector(
+          onTap: onToggle,
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (_, __) => Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: kFelt,
+                border: Border.all(
+                  color: kGold.withAlpha(
+                      (80 + (controller.value * 120).round()).clamp(0, 255)),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: kGold.withAlpha(
+                        (30 + (controller.value * 80).round()).clamp(0, 255)),
+                    blurRadius: 16,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: isOpen
+                      ? Icon(Icons.close_rounded,
+                          key: const ValueKey('close'),
+                          color: kGold,
+                          size: 22)
+                      : Text(
+                          '👑',
+                          key: const ValueKey('crown'),
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SubButton extends StatelessWidget {
+  final Animation<double> animation;
+  final String emoji;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SubButton({
+    required this.animation,
+    required this.emoji,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.4),
+          end: Offset.zero,
+        ).animate(animation),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Label chip
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: kFeltLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: kGold.withAlpha(60)),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white.withAlpha(200),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Icon button
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: kFeltLight,
+                  border: Border.all(color: kGold.withAlpha(80)),
+                ),
+                child: Center(
+                  child: Text(emoji,
+                      style: const TextStyle(fontSize: 20)),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -273,7 +501,8 @@ class _RectangleTable extends StatelessWidget {
         color: kFeltLight,
         border: Border.all(color: kGold.withAlpha(50), width: 1.5),
         boxShadow: [
-          BoxShadow(color: kGold.withAlpha(18), blurRadius: 60, spreadRadius: 8),
+          BoxShadow(
+              color: kGold.withAlpha(18), blurRadius: 60, spreadRadius: 8),
           BoxShadow(
             color: Colors.black.withAlpha(120),
             blurRadius: 40,
@@ -305,7 +534,6 @@ class _TrianglePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    // Equilateral triangle centered in bounding box
     final triH = w * sqrt(3) / 2;
     final topY = (h - triH) / 2;
     final botY = topY + triH;
@@ -316,23 +544,19 @@ class _TrianglePainter extends CustomPainter {
       ..lineTo(0, botY)
       ..close();
 
-    // Glow
     canvas.drawPath(
       path,
       Paint()
         ..color = kGold.withAlpha(18)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 32),
     );
-    // Bottom shadow
     canvas.drawPath(
       path,
       Paint()
         ..color = Colors.black.withAlpha(120)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
     );
-    // Fill
     canvas.drawPath(path, Paint()..color = kFeltLight);
-    // Border
     canvas.drawPath(
       path,
       Paint()

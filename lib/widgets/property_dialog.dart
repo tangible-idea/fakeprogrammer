@@ -155,7 +155,27 @@ class _PropertyDialogState extends State<PropertyDialog> {
                 ],
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 14),
+            // Reset score
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                onPressed: () {
+                  widget.player.hearts = 0;
+                  widget.onChanged();
+                },
+                icon: Icon(Icons.refresh_rounded,
+                    size: 15, color: Colors.white.withAlpha(80)),
+                label: Text(
+                  'Reset Score',
+                  style: TextStyle(
+                    color: Colors.white.withAlpha(80),
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(

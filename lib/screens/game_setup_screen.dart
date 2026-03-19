@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:math' show min, pi, cos, sin;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/colors.dart';
@@ -11,7 +11,7 @@ import '../widgets/property_dialog.dart';
 import 'ideation_screen.dart';
 import 'discussion_screen.dart';
 
-enum _TableShape { rectangle, triangle }
+enum _TableShape { rectangle, doubleRectangle, circle }
 
 class GameSetupScreen extends StatefulWidget {
   const GameSetupScreen({super.key});
@@ -98,6 +98,7 @@ class _GameSetupScreenState extends State<GameSetupScreen>
         player: player,
         players: _players,
         onChanged: () => setState(() {}),
+        isGameMode: _gameMode,
       ),
     );
   }
@@ -123,9 +124,14 @@ class _GameSetupScreenState extends State<GameSetupScreen>
 
   void _toggleTableShape() {
     setState(() {
-      _tableShape = _tableShape == _TableShape.rectangle
-          ? _TableShape.triangle
-          : _TableShape.rectangle;
+      switch (_tableShape) {
+        case _TableShape.rectangle:
+          _tableShape = _TableShape.doubleRectangle;
+        case _TableShape.doubleRectangle:
+          _tableShape = _TableShape.circle;
+        case _TableShape.circle:
+          _tableShape = _TableShape.rectangle;
+      }
     });
   }
 
@@ -192,11 +198,14 @@ class _GameSetupScreenState extends State<GameSetupScreen>
                       child: child,
                     ),
                   ),
-                  child: _tableShape == _TableShape.rectangle
-                      ? _RectangleTable(
-                          key: const ValueKey('rect'), size: tableSize)
-                      : _TriangleTable(
-                          key: const ValueKey('tri'), size: tableSize),
+                  child: switch (_tableShape) {
+                    _TableShape.rectangle => _RectangleTable(
+                        key: const ValueKey('rect'), size: tableSize),
+                    _TableShape.doubleRectangle => _DoubleRectangleTable(
+                        key: const ValueKey('double'), size: tableSize),
+                    _TableShape.circle => _CircleTable(
+                        key: const ValueKey('circle'), size: tableSize),
+                  },
                 ),
               ),
             ),
@@ -269,30 +278,20 @@ class _GameSetupScreenState extends State<GameSetupScreen>
               ),
             ),
 
-          // Bottom: Start Game (non-game) or End Game (game)
-          SafeArea(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 36),
-                child: _gameMode
-                    ? TextButton(
-                        onPressed: _endGame,
-                        child: Text(
-                          'End Game',
-                          style: TextStyle(
-                            color: Colors.white.withAlpha(60),
-                            fontSize: 14,
-                          ),
-                        ),
-                      )
-                    : GoldButton(
-                        label: 'Start Game',
-                        onPressed: _startGame,
-                      ),
+          // Bottom: Start Game (non-game mode only)
+          if (!_gameMode)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 36),
+                  child: GoldButton(
+                    label: 'Start Game',
+                    onPressed: _startGame,
+                  ),
+                ),
               ),
             ),
-          ),
 
           // PM Speed Dial FAB (game mode only)
           if (_gameMode)
@@ -306,6 +305,7 @@ class _GameSetupScreenState extends State<GameSetupScreen>
                   onToggle: _togglePMMenu,
                   onIdeation: _openIdeation,
                   onDiscussion: _openDiscussion,
+                  onEndGame: _endGame,
                 ),
               ),
             ),
@@ -325,6 +325,7 @@ class _PMSpeedDial extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onIdeation;
   final VoidCallback onDiscussion;
+  final VoidCallback onEndGame;
 
   const _PMSpeedDial({
     required this.controller,
@@ -332,17 +333,22 @@ class _PMSpeedDial extends StatelessWidget {
     required this.onToggle,
     required this.onIdeation,
     required this.onDiscussion,
+    required this.onEndGame,
   });
 
   @override
   Widget build(BuildContext context) {
+    final endGameAnim = CurvedAnimation(
+      parent: controller,
+      curve: const Interval(0.0, 0.7, curve: Curves.easeOutCubic),
+    );
     final discussionAnim = CurvedAnimation(
       parent: controller,
-      curve: const Interval(0.0, 0.75, curve: Curves.easeOutCubic),
+      curve: const Interval(0.08, 0.78, curve: Curves.easeOutCubic),
     );
     final ideationAnim = CurvedAnimation(
       parent: controller,
-      curve: const Interval(0.1, 0.9, curve: Curves.easeOutCubic),
+      curve: const Interval(0.16, 0.9, curve: Curves.easeOutCubic),
     );
 
     return Column(
@@ -364,6 +370,16 @@ class _PMSpeedDial extends StatelessWidget {
           emoji: '⏱',
           label: 'Discussion',
           onTap: onDiscussion,
+        ),
+        const SizedBox(height: 10),
+
+        // End Game sub-button
+        _SubButton(
+          animation: endGameAnim,
+          emoji: '✕',
+          label: 'End Game',
+          onTap: onEndGame,
+          dimmed: true,
         ),
         const SizedBox(height: 16),
 
@@ -420,16 +436,28 @@ class _SubButton extends StatelessWidget {
   final String emoji;
   final String label;
   final VoidCallback onTap;
+  final bool dimmed;
 
   const _SubButton({
     required this.animation,
     required this.emoji,
     required this.label,
     required this.onTap,
+    this.dimmed = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final labelColor = dimmed
+        ? Colors.white.withAlpha(80)
+        : Colors.white.withAlpha(200);
+    final borderColor = dimmed
+        ? Colors.white.withAlpha(20)
+        : kGold.withAlpha(60);
+    final iconBorderColor = dimmed
+        ? Colors.white.withAlpha(25)
+        : kGold.withAlpha(80);
+
     return FadeTransition(
       opacity: animation,
       child: SlideTransition(
@@ -449,12 +477,12 @@ class _SubButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: kFeltLight,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: kGold.withAlpha(60)),
+                  border: Border.all(color: borderColor),
                 ),
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white.withAlpha(200),
+                    color: labelColor,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -468,11 +496,14 @@ class _SubButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: kFeltLight,
-                  border: Border.all(color: kGold.withAlpha(80)),
+                  border: Border.all(color: iconBorderColor),
                 ),
                 child: Center(
                   child: Text(emoji,
-                      style: const TextStyle(fontSize: 20)),
+                      style: TextStyle(
+                        fontSize: 20,
+                        color: dimmed ? Colors.white.withAlpha(100) : null,
+                      )),
                 ),
               ),
             ],
@@ -515,58 +546,66 @@ class _RectangleTable extends StatelessWidget {
   }
 }
 
-class _TriangleTable extends StatelessWidget {
+class _DoubleRectangleTable extends StatelessWidget {
   final double size;
-  const _TriangleTable({super.key, required this.size});
+  const _DoubleRectangleTable({super.key, required this.size});
 
   @override
   Widget build(BuildContext context) {
+    const gap = 10.0;
+    final rectH = (size - gap) / 2;
+    final decoration = BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      color: kFeltLight,
+      border: Border.all(color: kGold.withAlpha(50), width: 1.5),
+      boxShadow: [
+        BoxShadow(color: kGold.withAlpha(18), blurRadius: 40, spreadRadius: 4),
+        BoxShadow(
+          color: Colors.black.withAlpha(100),
+          blurRadius: 30,
+          spreadRadius: -4,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    );
+
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _TrianglePainter()),
+      child: Column(
+        children: [
+          Container(width: size, height: rectH, decoration: decoration),
+          const SizedBox(height: gap),
+          Container(width: size, height: rectH, decoration: decoration),
+        ],
+      ),
     );
   }
 }
 
-class _TrianglePainter extends CustomPainter {
+class _CircleTable extends StatelessWidget {
+  final double size;
+  const _CircleTable({super.key, required this.size});
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final triH = w * sqrt(3) / 2;
-    final topY = (h - triH) / 2;
-    final botY = topY + triH;
-
-    final path = Path()
-      ..moveTo(w / 2, topY)
-      ..lineTo(w, botY)
-      ..lineTo(0, botY)
-      ..close();
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = kGold.withAlpha(18)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 32),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.black.withAlpha(120)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
-    );
-    canvas.drawPath(path, Paint()..color = kFeltLight);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = kGold.withAlpha(50)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..strokeJoin = StrokeJoin.round,
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: kFeltLight,
+        border: Border.all(color: kGold.withAlpha(50), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: kGold.withAlpha(18), blurRadius: 60, spreadRadius: 8),
+          BoxShadow(
+            color: Colors.black.withAlpha(120),
+            blurRadius: 40,
+            spreadRadius: -5,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
     );
   }
-
-  @override
-  bool shouldRepaint(_TrianglePainter old) => false;
 }

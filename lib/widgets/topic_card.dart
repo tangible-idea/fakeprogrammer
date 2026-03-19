@@ -57,7 +57,7 @@ class TopicCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'BIG TOPIC',
+                  'CATEGORY',
                   style: TextStyle(
                     color: kGold.withAlpha(128),
                     fontSize: 10,
@@ -94,7 +94,7 @@ class TopicCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'SMALL TOPIC',
+                  'TOPIC',
                   style: TextStyle(
                     color: kGold.withAlpha(128),
                     fontSize: 10,

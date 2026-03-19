@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/colors.dart';
@@ -13,24 +12,37 @@ class IdeationScreen extends StatefulWidget {
 }
 
 class _IdeationScreenState extends State<IdeationScreen> {
+  // Step 0: difficulty, Step 1: category+topics, Step 2: topic detail
   int _step = 0;
   bool _goingForward = true;
   String? _difficulty;
-  String? _category;
+  String? _selectedTopic;
   int _categoryIdx = 0;
-  int _topicIdx = 0;
-  List<String> _shuffledTopics = [];
 
   late final PageController _categoryController =
-      PageController(viewportFraction: 0.72);
-  late final PageController _topicController =
-      PageController(viewportFraction: 0.80);
+      PageController(viewportFraction: 0.26, initialPage: 0);
 
   @override
   void dispose() {
     _categoryController.dispose();
-    _topicController.dispose();
     super.dispose();
+  }
+
+  List<String> get _categories =>
+      _difficulty != null ? kDifficultyCategories[_difficulty]! : [];
+
+  String get _currentCategory =>
+      _categories.isNotEmpty ? _categories[_categoryIdx] : '';
+
+  List<String> get _currentTopics =>
+      _currentCategory.isNotEmpty
+          ? (kTopicsByCategory[_currentCategory] ?? [])
+          : [];
+
+  String get _title {
+    if (_step == 0) return 'IDEATION';
+    if (_difficulty == null) return 'IDEATION';
+    return 'IDEATION  ›  $_difficulty  ›  $_currentCategory';
   }
 
   void _selectDifficulty(String d) {
@@ -46,19 +58,12 @@ class _IdeationScreenState extends State<IdeationScreen> {
     });
   }
 
-  void _selectCategory() {
-    final cats = kDifficultyCategories[_difficulty]!;
-    final cat = cats[_categoryIdx];
+  void _selectTopic(String topic) {
     HapticFeedback.lightImpact();
     setState(() {
-      _category = cat;
-      _topicIdx = 0;
-      _shuffledTopics = List.from(kTopicsByCategory[cat] ?? [])..shuffle(Random());
+      _selectedTopic = topic;
       _goingForward = true;
       _step = 2;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_topicController.hasClients) _topicController.jumpToPage(0);
     });
   }
 
@@ -70,30 +75,6 @@ class _IdeationScreenState extends State<IdeationScreen> {
     });
   }
 
-  void _reshuffleTopics() {
-    setState(() {
-      _shuffledTopics = List.from(kTopicsByCategory[_category!] ?? [])
-        ..shuffle(Random());
-      _topicIdx = 0;
-    });
-    _topicController.jumpToPage(0);
-    HapticFeedback.lightImpact();
-  }
-
-  // Breadcrumb title
-  String get _title {
-    switch (_step) {
-      case 0:
-        return 'IDEATION';
-      case 1:
-        return 'IDEATION  ›  $_difficulty';
-      case 2:
-        return 'IDEATION  ›  $_difficulty  ›  $_category';
-      default:
-        return 'IDEATION';
-    }
-  }
-
   Widget _buildStep() {
     switch (_step) {
       case 0:
@@ -102,23 +83,20 @@ class _IdeationScreenState extends State<IdeationScreen> {
           onSelect: _selectDifficulty,
         );
       case 1:
-        return _CategoryStep(
-          key: const ValueKey(1),
+        return _CategoryTopicsStep(
+          key: ValueKey('cat_$_difficulty'),
           difficulty: _difficulty!,
           controller: _categoryController,
           currentIdx: _categoryIdx,
+          topics: _currentTopics,
           onPageChanged: (i) => setState(() => _categoryIdx = i),
-          onSelect: _selectCategory,
+          onTopicTap: _selectTopic,
         );
       case 2:
-        return _TopicStep(
-          key: const ValueKey(2),
-          category: _category!,
-          topics: _shuffledTopics,
-          controller: _topicController,
-          currentIdx: _topicIdx,
-          onPageChanged: (i) => setState(() => _topicIdx = i),
-          onShuffle: _reshuffleTopics,
+        return _TopicDetailStep(
+          key: ValueKey('detail_$_selectedTopic'),
+          category: _currentCategory,
+          topic: _selectedTopic!,
         );
       default:
         return const SizedBox();
@@ -137,7 +115,6 @@ class _IdeationScreenState extends State<IdeationScreen> {
               padding: const EdgeInsets.fromLTRB(4, 12, 8, 0),
               child: Row(
                 children: [
-                  // Back or spacer
                   if (_step > 0)
                     IconButton(
                       icon: Icon(Icons.arrow_back_ios_rounded,
@@ -146,8 +123,6 @@ class _IdeationScreenState extends State<IdeationScreen> {
                     )
                   else
                     const SizedBox(width: 48),
-
-                  // Breadcrumb
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
@@ -165,10 +140,9 @@ class _IdeationScreenState extends State<IdeationScreen> {
                       ),
                     ),
                   ),
-
-                  // Close
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white38),
+                    icon: const Icon(Icons.close_rounded,
+                        color: Colors.white38),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -180,16 +154,13 @@ class _IdeationScreenState extends State<IdeationScreen> {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 280),
                 transitionBuilder: (child, anim) {
-                  final offsetBegin =
-                      _goingForward ? const Offset(0.12, 0) : const Offset(-0.12, 0);
+                  final begin = _goingForward
+                      ? const Offset(0.1, 0)
+                      : const Offset(-0.1, 0);
                   return SlideTransition(
-                    position: Tween<Offset>(
-                      begin: offsetBegin,
-                      end: Offset.zero,
-                    ).animate(CurvedAnimation(
-                      parent: anim,
-                      curve: Curves.easeOutCubic,
-                    )),
+                    position: Tween<Offset>(begin: begin, end: Offset.zero)
+                        .animate(CurvedAnimation(
+                            parent: anim, curve: Curves.easeOutCubic)),
                     child: FadeTransition(opacity: anim, child: child),
                   );
                 },
@@ -209,13 +180,15 @@ class _IdeationScreenState extends State<IdeationScreen> {
 
 class _DifficultyStep extends StatelessWidget {
   final Function(String) onSelect;
-
   const _DifficultyStep({super.key, required this.onSelect});
 
   static const _difficulties = [
-    _DifficultyInfo('Beginner', Color(0xFF2ECC71), 'Food · Nature · Game · Internet · Cinema · Weird'),
-    _DifficultyInfo('Intermediate', Color(0xFFF39C12), 'Language · Society · History · Music · Art · Economy'),
-    _DifficultyInfo('Advanced', Color(0xFFE74C3C), 'Science · Tech · Philosophy · Math · Psychology · Space'),
+    _DifficultyInfo('Beginner', Color(0xFF2ECC71),
+        'Food · Nature · Game · Internet · Cinema · Weird'),
+    _DifficultyInfo('Intermediate', Color(0xFFF39C12),
+        'Language · Society · History · Music · Art · Economy'),
+    _DifficultyInfo('Advanced', Color(0xFFE74C3C),
+        'Science · Tech · Philosophy · Math · Psychology · Space'),
   ];
 
   @override
@@ -255,7 +228,6 @@ class _DifficultyInfo {
 class _DifficultyCard extends StatelessWidget {
   final _DifficultyInfo info;
   final VoidCallback onTap;
-
   const _DifficultyCard({required this.info, required this.onTap});
 
   @override
@@ -288,22 +260,15 @@ class _DifficultyCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    info.label,
-                    style: TextStyle(
-                      color: info.color,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  Text(info.label,
+                      style: TextStyle(
+                          color: info.color,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text(
-                    info.preview,
-                    style: TextStyle(
-                      color: Colors.white.withAlpha(55),
-                      fontSize: 12,
-                    ),
-                  ),
+                  Text(info.preview,
+                      style: TextStyle(
+                          color: Colors.white.withAlpha(55), fontSize: 12)),
                 ],
               ),
             ),
@@ -317,23 +282,25 @@ class _DifficultyCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────
-//  STEP 1 — CATEGORY
+//  STEP 1 — CATEGORY CAROUSEL + TOPIC GRID
 // ─────────────────────────────────────────────
 
-class _CategoryStep extends StatelessWidget {
+class _CategoryTopicsStep extends StatelessWidget {
   final String difficulty;
   final PageController controller;
   final int currentIdx;
+  final List<String> topics;
   final Function(int) onPageChanged;
-  final VoidCallback onSelect;
+  final Function(String) onTopicTap;
 
-  const _CategoryStep({
+  const _CategoryTopicsStep({
     super.key,
     required this.difficulty,
     required this.controller,
     required this.currentIdx,
+    required this.topics,
     required this.onPageChanged,
-    required this.onSelect,
+    required this.onTopicTap,
   });
 
   @override
@@ -341,41 +308,43 @@ class _CategoryStep extends StatelessWidget {
     final categories = kDifficultyCategories[difficulty]!;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 20),
 
-        // Counter
-        Text(
-          '${currentIdx + 1}  /  ${categories.length}',
-          style: TextStyle(
-            color: Colors.white.withAlpha(50),
-            fontSize: 12,
-            letterSpacing: 1,
+        // Section label
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            'CATEGORY',
+            style: TextStyle(
+              color: kGold.withAlpha(140),
+              fontSize: 10,
+              letterSpacing: 3,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
+        const SizedBox(height: 10),
 
-        const SizedBox(height: 16),
-
-        // Carousel
-        Expanded(
+        // Category carousel — small cards, ~5 visible
+        SizedBox(
+          height: 92,
           child: PageView.builder(
             controller: controller,
             itemCount: categories.length,
             onPageChanged: onPageChanged,
             physics: const BouncingScrollPhysics(),
             itemBuilder: (_, i) {
-              final cat = categories[i];
-              final isCurrent = i == currentIdx;
+              final isSelected = i == currentIdx;
               return AnimatedScale(
-                scale: isCurrent ? 1.0 : 0.88,
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
+                scale: isSelected ? 1.0 : 0.88,
+                duration: const Duration(milliseconds: 200),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 12),
-                  child: _CategoryCard(
-                    category: cat,
-                    isCurrent: isCurrent,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: _SmallCategoryCard(
+                    category: categories[i],
+                    isSelected: isSelected,
                   ),
                 ),
               );
@@ -383,29 +352,47 @@ class _CategoryStep extends StatelessWidget {
           ),
         ),
 
-        // Select button
+        const SizedBox(height: 24),
+
+        // Section label
         Padding(
-          padding: const EdgeInsets.fromLTRB(32, 16, 32, 32),
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onSelect,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kGold,
-                foregroundColor: const Color(0xFF071407),
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(50),
-                ),
-                elevation: 0,
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              Text(
+                'TOPICS',
+                style: TextStyle(
+                  color: kGold.withAlpha(140),
+                  fontSize: 10,
+                  letterSpacing: 3,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              child: Text(
-                  'Select  ${kCategoryEmojis[categories[currentIdx]] ?? ''}  ${categories[currentIdx]}'),
+              const SizedBox(width: 8),
+              Text(
+                '${topics.length}',
+                style: TextStyle(
+                  color: Colors.white.withAlpha(40),
+                  fontSize: 10,
+                  letterSpacing: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Topic grid
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Align(
+              key: ValueKey(categories[currentIdx]),
+              alignment: Alignment.topCenter,
+              child: _TopicGrid(
+                topics: topics,
+                onTap: onTopicTap,
+              ),
             ),
           ),
         ),
@@ -414,59 +401,103 @@ class _CategoryStep extends StatelessWidget {
   }
 }
 
-class _CategoryCard extends StatelessWidget {
+class _SmallCategoryCard extends StatelessWidget {
   final String category;
-  final bool isCurrent;
+  final bool isSelected;
 
-  const _CategoryCard({required this.category, required this.isCurrent});
+  const _SmallCategoryCard(
+      {required this.category, required this.isSelected});
 
   @override
   Widget build(BuildContext context) {
     final emoji = kCategoryEmojis[category] ?? '◈';
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: kFeltLight,
+        borderRadius: BorderRadius.circular(14),
+        color: isSelected ? kGold.withAlpha(12) : kFeltLight.withAlpha(180),
         border: Border.all(
-          color: isCurrent ? kGold.withAlpha(180) : Colors.white.withAlpha(18),
-          width: isCurrent ? 1.5 : 1,
+          color: isSelected ? kGold.withAlpha(180) : Colors.white.withAlpha(18),
+          width: isSelected ? 1.5 : 1,
         ),
-        boxShadow: isCurrent
-            ? [
-                BoxShadow(
-                  color: kGold.withAlpha(40),
-                  blurRadius: 32,
-                  spreadRadius: 2,
-                ),
-              ]
-            : [],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 24)),
+          const SizedBox(height: 6),
+          Text(
+            category,
+            style: TextStyle(
+              color: isSelected ? Colors.white : Colors.white.withAlpha(80),
+              fontSize: 11,
+              fontWeight:
+                  isSelected ? FontWeight.w600 : FontWeight.w400,
+            ),
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopicGrid extends StatelessWidget {
+  final List<String> topics;
+  final Function(String) onTap;
+
+  const _TopicGrid({super.key, required this.topics, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      child: GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.6,
+        children: topics
+            .map((t) => GestureDetector(
+                  onTap: () => onTap(t),
+                  child: _TopicChip(topic: t),
+                ))
+            .toList(),
+      ),
+    );
+  }
+}
+
+class _TopicChip extends StatelessWidget {
+  final String topic;
+  const _TopicChip({required this.topic});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        color: kFeltLight,
+        border: Border.all(color: kGold.withAlpha(45)),
       ),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 52)),
-            const SizedBox(height: 20),
-            Text(
-              category.toUpperCase(),
-              style: TextStyle(
-                color: isCurrent ? Colors.white : Colors.white.withAlpha(100),
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 2,
-              ),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Text(
+            topic,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w400,
+              height: 1.3,
             ),
-            const SizedBox(height: 10),
-            Text(
-              '${kTopicsByCategory[category]?.length ?? 0} topics',
-              style: TextStyle(
-                color: (isCurrent ? kGold : Colors.white).withAlpha(80),
-                fontSize: 13,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );
@@ -474,101 +505,24 @@ class _CategoryCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────
-//  STEP 2 — TOPIC
+//  STEP 2 — TOPIC DETAIL
 // ─────────────────────────────────────────────
 
-class _TopicStep extends StatelessWidget {
+class _TopicDetailStep extends StatelessWidget {
   final String category;
-  final List<String> topics;
-  final PageController controller;
-  final int currentIdx;
-  final Function(int) onPageChanged;
-  final VoidCallback onShuffle;
+  final String topic;
 
-  const _TopicStep({
+  const _TopicDetailStep({
     super.key,
     required this.category,
-    required this.topics,
-    required this.controller,
-    required this.currentIdx,
-    required this.onPageChanged,
-    required this.onShuffle,
+    required this.topic,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: 20),
-
-        // Counter
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 150),
-          child: Text(
-            '${currentIdx + 1}  /  ${topics.length}',
-            key: ValueKey(currentIdx),
-            style: TextStyle(
-              color: Colors.white.withAlpha(50),
-              fontSize: 12,
-              letterSpacing: 1,
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        // Carousel
-        Expanded(
-          child: PageView.builder(
-            controller: controller,
-            itemCount: topics.length,
-            onPageChanged: onPageChanged,
-            physics: const BouncingScrollPhysics(),
-            itemBuilder: (_, i) {
-              return AnimatedScale(
-                scale: i == currentIdx ? 1.0 : 0.92,
-                duration: const Duration(milliseconds: 250),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 12),
-                  child: TopicCard(
-                    topic: {'big': category, 'small': topics[i]},
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        // Swipe hint
-        Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: Text(
-            'swipe to browse',
-            style: TextStyle(
-              color: Colors.white.withAlpha(35),
-              fontSize: 11,
-              letterSpacing: 1,
-            ),
-          ),
-        ),
-
-        // Shuffle button
-        TextButton.icon(
-          onPressed: onShuffle,
-          icon: Icon(Icons.shuffle_rounded,
-              size: 15, color: kGold.withAlpha(150)),
-          label: Text(
-            'Shuffle',
-            style: TextStyle(
-              color: kGold.withAlpha(150),
-              fontSize: 13,
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 20),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      child: TopicCard(topic: {'big': category, 'small': topic}),
     );
   }
 }
